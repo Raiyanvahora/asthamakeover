@@ -37,10 +37,15 @@ document.addEventListener("DOMContentLoaded", function () {
     var currentScrollY = window.scrollY;
     if (!navbar) { ticking = false; return; }
 
-    // Hide navbar when scrolling down past 200px, show when scrolling up
-    if (currentScrollY > lastScrollY && currentScrollY > 200) {
+    // Don't hide navbar if mobile menu is open
+    var mobileMenuOpen = navLinks && navLinks.classList.contains("active");
+
+    // Hide navbar when scrolling down past 300px, show when scrolling up
+    // Only hide if scroll delta is significant (prevents jitter on mobile touch)
+    var delta = currentScrollY - lastScrollY;
+    if (!mobileMenuOpen && delta > 10 && currentScrollY > 300) {
       navbar.style.transform = "translateY(-100%)";
-    } else {
+    } else if (delta < -5 || mobileMenuOpen) {
       navbar.style.transform = "translateY(0)";
     }
 
@@ -76,26 +81,41 @@ document.addEventListener("DOMContentLoaded", function () {
   var navLinks = document.querySelector(".nav-links");
 
   if (menuToggle && navLinks) {
+    function openMobileMenu() {
+      navLinks.classList.add("active");
+      menuToggle.classList.add("active");
+      document.body.style.overflow = "hidden";
+      // Reset navbar position when menu is open
+      if (navbar) navbar.style.transform = "translateY(0)";
+    }
+
+    function closeMobileMenu() {
+      navLinks.classList.remove("active");
+      menuToggle.classList.remove("active");
+      document.body.style.overflow = "";
+    }
+
     // Toggle menu open / close
     menuToggle.addEventListener("click", function (e) {
       e.stopPropagation();
-      navLinks.classList.toggle("active");
-      menuToggle.classList.toggle("active");
+      if (navLinks.classList.contains("active")) {
+        closeMobileMenu();
+      } else {
+        openMobileMenu();
+      }
     });
 
     // Close menu when any nav link inside it is clicked
     navLinks.querySelectorAll("a").forEach(function (link) {
       link.addEventListener("click", function () {
-        navLinks.classList.remove("active");
-        menuToggle.classList.remove("active");
+        closeMobileMenu();
       });
     });
 
     // Close menu when clicking outside of it
     document.addEventListener("click", function (e) {
       if (!navLinks.contains(e.target) && !menuToggle.contains(e.target)) {
-        navLinks.classList.remove("active");
-        menuToggle.classList.remove("active");
+        closeMobileMenu();
       }
     });
   }
@@ -302,26 +322,7 @@ document.addEventListener("DOMContentLoaded", function () {
    *  delay (100ms between each) for a cascading effect.
    * ========================================================= */
 
-  // Inject the necessary CSS rules via JS so no extra stylesheet is needed
-  var revealStyles = document.createElement("style");
-  revealStyles.textContent =
-    ".reveal-on-scroll, .reveal-left, .reveal-right, .reveal-scale {" +
-    "  opacity: 0;" +
-    "  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);" +
-    "}" +
-    ".reveal-on-scroll { transform: translateY(40px); }" +
-    ".reveal-left { transform: translateX(-40px); }" +
-    ".reveal-right { transform: translateX(40px); }" +
-    ".reveal-scale { transform: scale(0.9); }" +
-    ".reveal-on-scroll.revealed," +
-    ".reveal-left.revealed," +
-    ".reveal-right.revealed," +
-    ".reveal-scale.revealed {" +
-    "  opacity: 1;" +
-    "  transform: translate(0) scale(1);" +
-    "}";
-  document.head.appendChild(revealStyles);
-
+  // CSS handles reveal styles (in style.css) including mobile overrides.
   // Collect all revealable elements
   var revealElements = document.querySelectorAll(
     ".reveal-on-scroll, .reveal-left, .reveal-right, .reveal-scale"
@@ -442,13 +443,17 @@ document.addEventListener("DOMContentLoaded", function () {
    *  creating a depth illusion. Only active in the first 800px
    *  of scroll to avoid unnecessary calculations further down.
    * ========================================================= */
+  // Parallax only on desktop (> 768px) to avoid mobile swipe issues
+  // and avoid conflicting with the CSS heroFloat animation
   var heroImage = document.querySelector(".hero-image-card");
 
-  if (heroImage) {
+  if (heroImage && window.innerWidth > 768) {
+    // Disable the CSS float animation when parallax is active
+    heroImage.style.animation = "none";
     window.addEventListener("scroll", function () {
       var scrollY = window.scrollY;
       if (scrollY < 800) {
-        heroImage.style.transform = "translateY(" + (scrollY * 0.08) + "px)";
+        heroImage.style.transform = "translateY(" + (scrollY * 0.06) + "px)";
       }
     });
   }
@@ -463,20 +468,26 @@ document.addEventListener("DOMContentLoaded", function () {
   var whatsappBtn = document.querySelector(".whatsapp-float");
 
   if (whatsappBtn) {
-    // Start hidden
-    whatsappBtn.style.opacity = "0";
-    whatsappBtn.style.transform = "scale(0.5)";
-    whatsappBtn.style.transition = "opacity 0.4s ease, transform 0.4s ease, box-shadow 0.3s ease";
+    if (window.innerWidth <= 768) {
+      // On mobile, always show the WhatsApp button
+      whatsappBtn.style.opacity = "1";
+      whatsappBtn.style.transform = "scale(1)";
+    } else {
+      // On desktop, fade in after scrolling 300px
+      whatsappBtn.style.opacity = "0";
+      whatsappBtn.style.transform = "scale(0.5)";
+      whatsappBtn.style.transition = "opacity 0.4s ease, transform 0.4s ease, box-shadow 0.3s ease";
 
-    window.addEventListener("scroll", function () {
-      if (window.scrollY > 300) {
-        whatsappBtn.style.opacity = "1";
-        whatsappBtn.style.transform = "scale(1)";
-      } else {
-        whatsappBtn.style.opacity = "0";
-        whatsappBtn.style.transform = "scale(0.5)";
-      }
-    });
+      window.addEventListener("scroll", function () {
+        if (window.scrollY > 300) {
+          whatsappBtn.style.opacity = "1";
+          whatsappBtn.style.transform = "scale(1)";
+        } else {
+          whatsappBtn.style.opacity = "0";
+          whatsappBtn.style.transform = "scale(0.5)";
+        }
+      });
+    }
   }
 
 });
